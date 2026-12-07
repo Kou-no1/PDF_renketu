@@ -46,7 +46,7 @@
     const fragment=document.createDocumentFragment();
     entries.forEach((entry,index)=>{
       const row=el("li","file-row "+entry.state);row.dataset.id=entry.id;
-      row.draggable=!busy&&entries.length>1;
+      row.draggable=false;
       const number=el("span","index",String(index+1));number.setAttribute("aria-hidden","true");
       const detail=el("div","file-detail");
       const name=el("div","file-name",entry.file.name);
@@ -56,7 +56,7 @@
       const state=el("p","file-state",entry.state==="pending"?"確認中…":entry.state==="ready"?"✓ 読み込みOK":"エラー： "+entry.message);
       detail.append(name,meta,state);
       const controls=el("div","controls");
-      const grip=el("span","grip","⠿");grip.setAttribute("aria-hidden","true");
+      const grip=el("span","grip","⠿");grip.setAttribute("aria-hidden","true");grip.draggable=!busy&&entries.length>1;grip.title="ドラッグで並べ替え（上下ボタンでも操作できます）";
       controls.append(grip,action("↑ 上へ","上へ移動",entry,"up",busy||index===0),action("↓ 下へ","下へ移動",entry,"down",busy||index===entries.length-1),action("削除","削除",entry,"remove",busy));
       row.append(number,detail,controls);fragment.append(row);
     });
@@ -105,16 +105,19 @@
     entries=core.moveTo(entries,button.dataset.id,index+offset);changed("結合順を変更しました。");
   });
   ui.list.addEventListener("dragstart",event=>{
-    const row=event.target.closest(".file-row");if(busy||!row||!row.draggable){event.preventDefault();return;}
+    const grip=event.target.closest(".grip");const row=grip&&grip.closest(".file-row");
+    if(busy||!row||!grip.draggable||!event.dataTransfer){event.preventDefault();return;}
     draggedId=row.dataset.id;event.dataTransfer.effectAllowed="move";event.dataTransfer.setData("text/plain",draggedId);
   });
   function clearTargets(){ui.list.querySelectorAll(".drag-target").forEach(row=>row.classList.remove("drag-target"));}
-  ui.list.addEventListener("dragover",event=>{
+  function markDragTarget(event){
     if(busy||!draggedId||externalDrag(event))return;
     const row=event.target.closest(".file-row");if(!row)return;
     event.preventDefault();event.dataTransfer.dropEffect="move";clearTargets();
     if(row.dataset.id!==draggedId)row.classList.add("drag-target");
-  });
+  }
+  ui.list.addEventListener("dragenter",markDragTarget);
+  ui.list.addEventListener("dragover",markDragTarget);
   ui.list.addEventListener("drop",event=>{
     if(busy||!draggedId||externalDrag(event))return;
     const row=event.target.closest(".file-row");event.preventDefault();clearTargets();

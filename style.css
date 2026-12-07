@@ -35,7 +35,7 @@ h2{font-size:1.25rem;line-height:1.4;letter-spacing:-.025em}
 .empty p{font-weight:700;color:var(--navy)}.empty span{font-size:.85rem}
 .file-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .file-row{min-width:0;border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;background:#fff}
-.file-row[draggable=true]{cursor:grab}
+.grip[draggable=true]{cursor:grab;user-select:none;touch-action:none}.grip[draggable=true]:active{cursor:grabbing}
 .file-row.drag-target{outline:2px dashed var(--accent);outline-offset:1px;background:var(--tint)}
 .file-row.error{border-color:#c8797f;background:#fffafa}
 .index{display:grid;place-items:center;align-self:start;min-width:32px;height:32px;background:#edf1f6;border-radius:8px;color:var(--navy);font-size:.83rem;font-weight:800}
@@ -46,7 +46,7 @@ h2{font-size:1.25rem;line-height:1.4;letter-spacing:-.025em}
 .pending .file-state{color:var(--sub)}
 .controls{grid-column:2;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:3px}
 .controls .btn{font-size:.76rem;padding:6px 9px;min-height:44px}
-.grip{color:var(--sub);font-size:1.2rem;margin-right:auto}
+.grip{color:var(--sub);font-size:1.2rem;margin-right:auto;display:inline-grid;place-items:center;min-width:34px;min-height:44px}
 #order-hint{margin-top:12px}
 .totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:8px}
 .totals div{padding:12px 8px;border-radius:9px;background:#f2f5f8;min-width:0}

@@ -76,7 +76,19 @@ for(const [engineName,engine] of [["chromium",chromium],["webkit",webkit]]){
       assert.deepEqual(await names(page),[fixtures.b.name,fixtures.a.name]);
       assert.equal(await page.evaluate(()=>document.activeElement.tagName),"BUTTON");
       if(engineName==="chromium"){
-        await page.locator(".file-row").first().locator(".grip").dragTo(page.locator(".file-row").last().locator(".file-name"));
+        // Native drag: move through the target twice so Chromium emits dragover.
+        const source=page.locator(".file-row").first().locator(".grip");
+        const target=page.locator(".file-row").last().locator(".file-name");
+        await source.scrollIntoViewIfNeeded();await target.scrollIntoViewIfNeeded();
+        const s=await source.boundingBox(),t=await target.boundingBox();
+        assert.ok(s&&t,"drag source and target must have layout boxes");
+        await page.mouse.move(s.x+s.width/2,s.y+s.height/2);
+        await page.mouse.down();
+        await page.mouse.move(s.x+s.width/2+6,s.y+s.height/2,{steps:4});
+        await page.mouse.move(t.x+t.width/2,t.y+t.height/2,{steps:15});
+        await page.mouse.move(t.x+t.width/2+2,t.y+t.height/2+2,{steps:2});
+        await page.locator(".file-row").last().filter({has:page.locator(".file-name")}).waitFor({state:"visible"});
+        await page.mouse.up();
         assert.deepEqual(await names(page),[fixtures.a.name,fixtures.b.name]);
         await page.locator(".file-row").first().getByRole("button",{name:"下へ移動 "+fixtures.a.name}).click();
       }
@@ -141,7 +153,9 @@ for(const [engineName,engine] of [["chromium",chromium],["webkit",webkit]]){
     try{
       const file=path.join(root,"dist","PDF-renketu-offline.html");
       await fs.access(file);
-      context=await browser.newContext({acceptDownloads:true,offline:true,viewport:{width:768,height:900}});
+      // WebKit on Linux may reject file:// navigation when emulated offline is enabled.
+      // Block and record all HTTP(S) requests for BOTH engines, even when offline emulation is off.
+      context=await browser.newContext({acceptDownloads:true,offline:engineName==="chromium",viewport:{width:768,height:900}});
       const requests=[];
       await context.route(/^https?:\/\//,async route=>{requests.push(route.request().url());await route.abort();});
       const page=await context.newPage();
