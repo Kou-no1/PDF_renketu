@@ -1,0 +1,58 @@
+name: PDF merge QA
+
+on:
+  pull_request:
+    paths:
+      - '**.html'
+      - '**.css'
+      - '**.js'
+      - '**.cjs'
+      - 'package*.json'
+      - '.github/workflows/pdf-qa.yml'
+  push:
+    branches: [main, 'rebuild/pdf-merge-v2']
+    paths:
+      - '**.html'
+      - '**.css'
+      - '**.js'
+      - '**.cjs'
+      - 'package*.json'
+      - '.github/workflows/pdf-qa.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pdf-qa-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  real-pdf:
+    name: Core and real PDF tests
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: npm run check
+      - run: npm test
+  browser:
+    name: Chromium and WebKit UI tests
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: npx --no-install playwright install --with-deps chromium webkit
+      - run: npm run test:browser

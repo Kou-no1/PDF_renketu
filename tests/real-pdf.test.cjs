@@ -30,3 +30,9 @@ test("real parser rejects malformed PDF",async()=>{
   const broken=new File(["%PDF-1.7\ninvalid PDF"],"broken.pdf",{type:"application/pdf"});
   await assert.rejects(()=>core.inspectFile(broken,PDFDocument));
 });
+
+// Generated with pypdf; synthetic one-page encrypted fixture (no user data).
+test("real encrypted PDF is rejected without weakening protection",async()=>{
+  const locked=new File([Buffer.from("JVBERi0xLjMKJeLjz9MKMSAwIG9iago8PAovUHJvZHVjZXIgPGVmOTkwMjI0ZWI+Cj4+CmVuZG9iagoyIDAgb2JqCjw8Ci9UeXBlIC9QYWdlcwovQ291bnQgMQovS2lkcyBbIDQgMCBSIF0KPj4KZW5kb2JqCjMgMCBvYmoKPDwKL1R5cGUgL0NhdGFsb2cKL1BhZ2VzIDIgMCBSCj4+CmVuZG9iago0IDAgb2JqCjw8Ci9UeXBlIC9QYWdlCi9SZXNvdXJjZXMgPDwKPj4KL01lZGlhQm94IFsgMC4wIDAuMCAyMDAgMzAwIF0KL1BhcmVudCAyIDAgUgo+PgplbmRvYmoKNSAwIG9iago8PAovViAyCi9SIDMKL0xlbmd0aCAxMjgKL1AgNDI5NDk2NzI5MgovRmlsdGVyIC9TdGFuZGFyZAovTyA8OTViYWMxYjgzYWQ5OWI4MzQyYTYyMGFkMGE5MDA5Mzg4MThiODllNDBiZDBkYzgwOTlkMGNiYWM5MTBlMmE1MT4KL1UgPGY1ZjY5Zjc4OTA5MzE1ZjE1MzVkNzI4NWNiYmY2YzAzMjhiZjRlNWU0ZTc1OGE0MTY0MDA0ZTU2ZmZmYTAxMDg+Cj4+CmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDA1OSAwMDAwMCBuIAowMDAwMDAwMTE4IDAwMDAwIG4gCjAwMDAwMDAxNjcgMDAwMDAgbiAKMDAwMDAwMDI2MSAwMDAwMCBuIAp0cmFpbGVyCjw8Ci9TaXplIDYKL1Jvb3QgMyAwIFIKL0luZm8gMSAwIFIKL0lEIFsgPDYyMzE2MzY1NjYzMDMzNjYzNDY1MzczNTM3Mzc2MjY2MzMzOTM2MzE2NDY1NjQ2MTM5MzYzNDM0Mzk2NTYxMzA+IDw2MjMxNjM2NTY2MzAzMzY2MzQ2NTM3MzUzNzM3NjI2NjMzMzkzNjMxNjQ2NTY0NjEzOTM2MzQzNDM5NjU2MTMwPiBdCi9FbmNyeXB0IDUgMCBSCj4+CnN0YXJ0eHJlZgo0NzYKJSVFT0YK","base64")],"locked.pdf",{type:"application/pdf"});
+  await assert.rejects(()=>core.inspectFile(locked,PDFDocument),error=>core.errorMessage(error).includes("暗号化"));
+});

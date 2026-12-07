@@ -36,3 +36,15 @@ Node.js 22 以降：
 - npm test （上記に加え実PDFの生成・結合・ページ寸法/回転・同一入力・MIME未設定・破損の検証）
 
 公開前手動QA：320/375/768/1440px、スマホ縦横・Chromebook、キーボード、画面リーダー、ファイル選択/再選択、ドラッグ順序、保存名、出力の全ページ、暗号化/破損、CDN通信失敗、大容量、Safariでの保存。モック検証と実PDF・実機検証は区別する。
+
+### 公開前QA（Phase 3）
+
+GitHub Actions の PDF merge QA で実PDF・ブラウザー試験を実行する。実PDFには合成したA4相当の縦横・回転ページ、重複入力、MIME未設定、破損PDF、合成した暗号化PDFを使用。機密書類や児童のデータは使用しない。
+
+- `npm run check`：構文検証。
+- `npm test`：コアのモック・実PDF検証。
+- `npx --no-install playwright install chromium webkit`、`npm run test:browser`：Chromium/WebKitでPDF選択・順序・キーボード・保存・出力再読込・エラー復旧・同じファイル再選択・HTML風ファイル名・全削除・320/375/768/1440px・CDN失敗の自動試験。HTML5ドラッグ並べ替えはChromiumで試験。CDNレスポンスには固定npm版の実ライブラリを使用するため、CDNの本番疎通は別途確認する。
+- WebKit自動試験はiPhone/iPad実機Safariの代替ではない。実機のファイル選択・保存、PDFの表示、教室のネットワーク、読み上げ、100 MiB以上の実用性は手動QAとして残す。
+- 本ツールはマルウェア検査やPDFの無害化を行わない。
+
+自動試験がすべて成功し、必要な実機QAと本番公開承認が揃うまでmainへマージしない。

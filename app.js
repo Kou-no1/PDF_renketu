@@ -148,7 +148,7 @@
       progress(snapshot.length+1,snapshot.length+1);say("結合できました。下の保存ボタンを押してください。","success");
     }catch(error){
       const entry=entries.find(e=>e.id===error.entryId);
-      if(entry){entry.state="error";entry.message=error.message;say(entry.file.name+"： "+error.message,"error");}
+      if(entry){if(error.cause&&/memory|allocation|array buffer/i.test(String(error.cause.message))){say("端末のメモリが不足している可能性があります。ファイル数や容量を減らし、再度お試しください。","error");}else{entry.state="error";entry.message=error.message;say(entry.file.name+"： "+error.message,"error");}}
       else say("結合に失敗しました。"+core.errorMessage(error),"error");
     }finally{busy=false;ui.progress.hidden=true;render();if(result)ui.download.focus({preventScroll:true});}
   });
