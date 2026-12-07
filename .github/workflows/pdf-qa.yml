@@ -42,6 +42,7 @@ jobs:
       - run: npm install --ignore-scripts --no-audit --no-fund
       - run: npm run check
       - run: npm test
+      - run: npm run build:offline
   browser:
     name: Chromium and WebKit UI tests
     runs-on: ubuntu-22.04
@@ -54,5 +55,13 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: npm run build:offline
       - run: npx --no-install playwright install --with-deps chromium webkit
       - run: npm run test:browser
+      - name: Store tested offline package
+        uses: actions/upload-artifact@v4
+        with:
+          name: PDF-renketu-offline
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30

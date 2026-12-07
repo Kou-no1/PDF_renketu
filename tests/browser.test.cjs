@@ -4,6 +4,7 @@ const assert=require("node:assert/strict");
 const {createServer}=require("node:http");
 const fs=require("node:fs/promises");
 const path=require("node:path");
+const {pathToFileURL}=require("node:url");
 const {chromium,webkit}=require("playwright");
 const {PDFDocument,degrees}=require("pdf-lib");
 const root=path.resolve(__dirname,"..");
@@ -50,11 +51,12 @@ async function pageFor(browser,block=false){
   return {context,page,errors,unexpected};
 }
 async function ready(page,count){
-  await page.waitForFunction(n=>document.querySelectorAll(".file-row.ready").length===n&&!document.querySelector("#choose").disabled,count);
+  await page.locator("#choose:enabled").waitFor({state:"visible"});
+  assert.equal(await page.locator(".file-row.ready").count(),count);
 }
 async function names(page){return page.locator(".file-name").allTextContents();}
 async function add(page,files){await page.locator("#file-input").setInputFiles(files);}
-async function hasText(page,selector,part){await page.waitForFunction(({selector,part})=>document.querySelector(selector).textContent.includes(part),{selector,part});}
+async function hasText(page,selector,part){await page.locator(selector).filter({hasText:part}).waitFor({state:"visible"});}
 for(const [engineName,engine] of [["chromium",chromium],["webkit",webkit]]){
   test(engineName+": real PDFs, ordering, downloading, invalid file and responsive layout",{timeout:120000},async()=>{
     const browser=await engine.launch({headless:true});
@@ -62,7 +64,7 @@ for(const [engineName,engine] of [["chromium",chromium],["webkit",webkit]]){
     try{
       const session=await pageFor(browser);context=session.context;const {page,errors,unexpected}=session;
       assert.equal(await page.locator("#merge").isDisabled(),true);
-      await page.locator("#choose").waitFor();
+      await page.locator("#choose:enabled").waitFor({state:"visible"});
       await add(page,[fixtures.b,fixtures.a]);await ready(page,2);
       assert.deepEqual(await names(page),[fixtures.b.name,fixtures.a.name]);
       assert.equal(await page.locator("#total-pages").textContent(),"3");
@@ -74,7 +76,7 @@ for(const [engineName,engine] of [["chromium",chromium],["webkit",webkit]]){
       assert.deepEqual(await names(page),[fixtures.b.name,fixtures.a.name]);
       assert.equal(await page.evaluate(()=>document.activeElement.tagName),"BUTTON");
       if(engineName==="chromium"){
-        await page.locator(".file-row").first().dragTo(page.locator(".file-row").last());
+        await page.locator(".file-row").first().locator(".grip").dragTo(page.locator(".file-row").last().locator(".file-name"));
         assert.deepEqual(await names(page),[fixtures.a.name,fixtures.b.name]);
         await page.locator(".file-row").first().getByRole("button",{name:"下へ移動 "+fixtures.a.name}).click();
       }
@@ -97,7 +99,7 @@ for(const [engineName,engine] of [["chromium",chromium],["webkit",webkit]]){
       // An invalid PDF invalidates old output and blocks merge; removing it restores eligibility.
       await add(page,[fixtures.invalid]);
       await page.locator(".file-row.error").waitFor();
-      await page.waitForFunction(()=>!document.querySelector("#choose").disabled);
+      await page.locator("#choose:enabled").waitFor({state:"visible"});
       assert.equal(await page.locator("#result").isHidden(),true);
       assert.equal(await page.locator("#merge").isDisabled(),true);
       await page.locator(".file-row.error").getByRole("button",{name:"削除 broken.pdf"}).click();
@@ -131,3 +133,37 @@ test("chromium: CDN failure is recoverable and does not accept files",{timeout:3
     await hasText(page,"#status","読み込めません");
   }finally{if(context)await context.close();await browser.close();}
 });
+
+for(const [engineName,engine] of [["chromium",chromium],["webkit",webkit]]){
+  test(engineName+": single HTML opens offline and saves a real merged PDF",{timeout:60000},async()=>{
+    const browser=await engine.launch({headless:true});
+    let context;
+    try{
+      const file=path.join(root,"dist","PDF-renketu-offline.html");
+      await fs.access(file);
+      context=await browser.newContext({acceptDownloads:true,offline:true,viewport:{width:768,height:900}});
+      const requests=[];
+      await context.route(/^https?:\/\//,async route=>{requests.push(route.request().url());await route.abort();});
+      const page=await context.newPage();
+      const errors=[];page.on("pageerror",e=>errors.push(e.message));
+      await page.goto(pathToFileURL(file).href);
+      await page.locator("#choose:enabled").waitFor({state:"visible"});
+      await hasText(page,".privacy-note","インターネット接続は不要");
+      await add(page,[fixtures.a,fixtures.b]);await ready(page,2);
+      await page.locator("#output-name").fill("offline_test");
+      await page.locator("#merge").click();
+      await page.locator("#result").waitFor({state:"visible"});
+      const downloadPromise=page.waitForEvent("download");
+      await page.locator("#download").click();
+      const download=await downloadPromise;
+      assert.equal(download.suggestedFilename(),"offline_test.pdf");
+      const merged=await PDFDocument.load(await fs.readFile(await download.path()));
+      assert.deepEqual(merged.getPages().map(p=>[p.getWidth(),p.getHeight(),p.getRotation().angle]),[[595,842,0],[842,595,90],[420,297,180]]);
+      assert.deepEqual(errors,[]);
+      assert.deepEqual(requests,[]);
+      assert.equal(await page.locator("#license-notices summary").count(),1);
+      await page.locator("#license-notices summary").click();
+      await hasText(page,"#license-notices pre","MIT");
+    }finally{if(context)await context.close();await browser.close();}
+  });
+}

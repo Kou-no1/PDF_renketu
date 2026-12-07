@@ -73,3 +73,7 @@ footer{border-top:1px solid var(--line);margin-top:26px;padding:18px 0 6px;text-
 @media(max-width:760px){.workspace{grid-template-columns:1fr}.shell{padding-top:18px}.hero{align-items:start}.drop-zone{padding:22px 10px}.totals strong{font-size:1.3rem}}
 @media(max-width:360px){.panel{padding:13px}.section-head{gap:6px}.file-row{padding:9px;gap:5px}.controls .btn{padding:6px 7px}.totals div{padding:9px 6px}.totals span{font-size:.67rem}.totals strong{font-size:1.1rem}.grip{display:none}.hero p{font-size:.9rem}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+#license-notices summary{cursor:pointer;font-weight:700;color:var(--navy);padding:10px 0;min-height:44px}
+#license-notices summary:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+#license-notices pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.72rem;line-height:1.5;margin:0;max-height:25rem;overflow:auto;border:1px solid var(--line);padding:12px;background:var(--paper)}
