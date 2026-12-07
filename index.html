@@ -1,186 +1,95 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ja">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PDF連結くん</title>
-<script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
-<style>
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-:root {
-  --bg: #f8f9fa; --surface: #ffffff;
-  --primary: #e74c3c; --primary-hover: #c0392b;
-  --text: #2c3e50; --text-light: #7f8c8d;
-  --border: #dcdde1;
-}
-body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; padding: 20px; }
-
-.container { max-width: 800px; margin: 0 auto; background: var(--surface); padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
-header { text-align: center; margin-bottom: 30px; }
-h1 { font-size: 24px; color: var(--primary); margin-bottom: 10px; }
-p.subtitle { color: var(--text-light); font-size: 14px; }
-
-/* アップロードエリア */
-#drop-zone {
-  border: 2px dashed var(--border); border-radius: 8px; padding: 40px; text-align: center;
-  transition: all 0.3s ease; cursor: pointer; background: #fafafa;
-}
-#drop-zone.dragover { border-color: var(--primary); background: rgba(231, 76, 60, 0.05); }
-.upload-icon { font-size: 40px; margin-bottom: 10px; display: block; }
-
-/* ファイルリスト */
-#file-list { margin: 20px 0; }
-.file-item {
-  display: flex; align-items: center; gap: 12px; padding: 12px 15px;
-  background: #fff; border: 1px solid var(--border); border-radius: 6px; margin-bottom: 8px;
-  animation: fadeIn 0.3s ease;
-}
-@keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
-.file-info { flex: 1; min-width: 0; }
-.file-name { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.file-size { font-size: 12px; color: var(--text-light); }
-
-/* 操作ボタン */
-.controls { display: flex; gap: 5px; }
-.btn-mini {
-  padding: 5px 8px; font-size: 12px; border: 1px solid var(--border);
-  background: white; cursor: pointer; border-radius: 4px;
-}
-.btn-mini:hover { background: #f0f0f0; }
-.btn-delete { color: var(--primary); border-color: #fadbd8; }
-
-/* 実行ボタン */
-.actions { margin-top: 30px; text-align: center; }
-.btn-main {
-  background: var(--primary); color: white; border: none; padding: 15px 40px;
-  font-size: 16px; font-weight: bold; border-radius: 30px; cursor: pointer;
-  transition: background 0.2s; width: 100%; max-width: 300px;
-}
-.btn-main:hover { background: var(--primary-hover); }
-.btn-main:disabled { background: var(--border); cursor: not-allowed; }
-
-#status { margin-top: 15px; font-size: 14px; color: var(--primary); font-weight: 500; }
-</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="PDFを好きな順番に並べ、端末内で1つのPDFにまとめる無料ツール。">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js; style-src 'self'; connect-src 'none'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'">
+<title>PDF連結くん | まなびたね</title>
+<link rel="stylesheet" href="./style.css">
+<script defer src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js" crossorigin="anonymous"></script>
+<script defer src="./merge-core.js"></script>
+<script defer src="./app.js"></script>
 </head>
 <body>
-
-<div class="container">
-  <header>
-    <h1>PDF連結くん</h1>
-    <p class="subtitle">複数のPDFをドラッグ＆ドロップして1つにまとめます</p>
-  </header>
-
-  <div id="drop-zone" onclick="document.getElementById('file-input').click()">
-    <span class="upload-icon">📄</span>
-    <strong>クリックしてファイルを選択</strong>、またはここにドロップ
-    <input type="file" id="file-input" multiple accept="application/pdf" style="display:none">
+<div class="shell">
+<header class="masthead">
+  <div class="brand">まなびたね <span>先生・保護者のための便利ツール</span></div>
+  <div class="hero">
+    <div>
+      <h1>PDF連結くん</h1>
+      <p>複数のPDFを、好きな順番でひとつに。</p>
+    </div>
+    <div class="privacy"><span aria-hidden="true">✓</span> 端末内で処理</div>
   </div>
-
-  <div id="file-list"></div>
-
-  <div class="actions">
-    <button id="merge-btn" class="btn-main" disabled>PDFを連結して保存</button>
-    <div id="status"></div>
+</header>
+<main>
+  <noscript><p class="notice">このツールを使うにはJavaScriptを有効にしてください。</p></noscript>
+  <section class="panel source" aria-labelledby="source-heading">
+    <div class="section-head">
+      <div><p class="eyebrow">STEP 01</p><h2 id="source-heading">PDFを追加する</h2></div>
+      <span class="muted">複数選択OK</span>
+    </div>
+    <div id="drop-zone" class="drop-zone">
+      <span class="file-icon" aria-hidden="true">PDF</span>
+      <p class="drop-title">PDFをここにドラッグ＆ドロップ</p>
+      <p class="muted drop-sub">または端末からファイルを選択</p>
+      <button type="button" id="choose" class="btn primary" disabled>＋ PDFを選ぶ</button>
+      <input type="file" id="file-input" accept=".pdf,application/pdf" multiple hidden disabled>
+    </div>
+    <p class="privacy-note">選んだファイルはサーバーへアップロードされません。ページの読み込み時にはPDF処理ライブラリの取得に通信が必要です。</p>
+    <button type="button" id="reload" class="btn secondary" hidden>ページを再読み込み</button>
+  </section>
+  <div class="workspace">
+    <section class="panel files" aria-labelledby="files-heading">
+      <div class="section-head">
+        <div><p class="eyebrow">STEP 02</p><h2 id="files-heading">順番を整える</h2></div>
+        <span id="file-count" class="count">0件</span>
+      </div>
+      <div class="toolbar">
+        <button type="button" class="btn secondary small" id="sort" disabled>名前順</button>
+        <button type="button" class="btn secondary small danger" id="clear" disabled>すべて削除</button>
+      </div>
+      <div id="empty" class="empty">
+        <p>まだPDFがありません</p>
+        <span>追加したファイルがここに並びます。</span>
+      </div>
+      <ol id="file-list" class="file-list" aria-label="結合する順番"></ol>
+      <p id="order-hint" class="muted" hidden>ドラッグ、または上へ・下へボタンで並べ替えられます。上から順に結合します。</p>
+    </section>
+    <section class="panel output" aria-labelledby="output-heading">
+      <div class="section-head">
+        <div><p class="eyebrow">STEP 03</p><h2 id="output-heading">結合して保存</h2></div>
+      </div>
+      <div class="totals">
+        <div><span>ファイル</span><strong id="total-files">0</strong><small>件</small></div>
+        <div><span>確認済みページ</span><strong id="total-pages">0</strong><small>ページ</small></div>
+        <div><span>入力容量</span><strong id="total-size">0 B</strong></div>
+      </div>
+      <p id="summary-note" class="muted"></p>
+      <label for="output-name">保存ファイル名</label>
+      <div class="filename-field"><input type="text" id="output-name" value="merged" maxlength="180" autocomplete="off" spellcheck="false"><span>.pdf</span></div>
+      <p class="muted name-preview">保存名：<span id="name-preview">merged.pdf</span></p>
+      <p id="size-warning" class="notice" hidden>入力容量が100 MB以上です。端末によってはメモリ不足になることがあります。</p>
+      <button type="button" class="btn primary merge" id="merge" disabled>PDFを結合する</button>
+      <progress id="progress" max="1" value="0" aria-label="PDF処理の進捗" hidden></progress>
+      <p id="status" class="status" role="status" aria-live="polite" aria-atomic="true">PDFを2件以上追加してください。</p>
+      <div id="result" class="result" hidden>
+        <p class="result-title">✓ 結合が完了しました</p>
+        <p id="result-info"></p>
+        <a id="download" class="btn primary" download>PDFを保存する</a>
+        <p class="muted">保存先や保存完了は、お使いのブラウザーで確認してください。</p>
+      </div>
+    </section>
   </div>
+  <section class="help" aria-labelledby="help-heading">
+    <h2 id="help-heading">ご利用前に</h2>
+    <p>ページの大きさや向きは元のPDFに従います。パスワード保護されたPDFは結合できません。しおり・電子署名・入力フォーム等の文書全体の機能は保持を保証しません。このツールはPDFの無害化・ウイルス検査を行うものではありません。信頼できるPDFを使い、重要書類は結合後に内容を確認してください。</p>
+    <p>ファイルはこのページを閉じると失われます。結合したPDFは保存してください。PDFの内容やファイル名を保存・送信する機能はありません。</p>
+  </section>
+</main>
+<footer><p>「あったらいいのに」を、作ってる。</p><p>© 2026 野村晃一 All rights reserved. <span>v2.1.0</span></p></footer>
 </div>
-
-<script>
-let pdfFiles = [];
-
-const fileInput = document.getElementById('file-input');
-const dropZone = document.getElementById('drop-zone');
-const fileList = document.getElementById('file-list');
-const mergeBtn = document.getElementById('merge-btn');
-const status = document.getElementById('status');
-
-// ドラッグ&ドロップ処理
-dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
-dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
-dropZone.addEventListener('drop', (e) => {
-  e.preventDefault();
-  dropZone.classList.remove('dragover');
-  handleFiles(e.dataTransfer.files);
-});
-
-fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
-
-function handleFiles(files) {
-  Array.from(files).forEach(file => {
-    if (file.type === 'application/pdf') {
-      pdfFiles.push(file);
-    }
-  });
-  renderFileList();
-}
-
-function renderFileList() {
-  fileList.innerHTML = '';
-  pdfFiles.forEach((file, index) => {
-    const item = document.createElement('div');
-    item.className = 'file-item';
-    item.innerHTML = `
-      <div class="file-info">
-        <div class="file-name">${file.name}</div>
-        <div class="file-size">${(file.size / 1024 / 1024).toFixed(2)} MB</div>
-      </div>
-      <div class="controls">
-        <button class="btn-mini" onclick="move(${index}, -1)" ${index === 0 ? 'disabled' : ''}>↑</button>
-        <button class="btn-mini" onclick="move(${index}, 1)" ${index === pdfFiles.length - 1 ? 'disabled' : ''}>↓</button>
-        <button class="btn-mini btn-delete" onclick="remove(${index})">削除</button>
-      </div>
-    `;
-    fileList.appendChild(item);
-  });
-  mergeBtn.disabled = pdfFiles.length < 2;
-}
-
-function move(index, direction) {
-  const target = index + direction;
-  if (target < 0 || target >= pdfFiles.length) return;
-  [pdfFiles[index], pdfFiles[target]] = [pdfFiles[target], pdfFiles[index]];
-  renderFileList();
-}
-
-function remove(index) {
-  pdfFiles.splice(index, 1);
-  renderFileList();
-}
-
-// PDF連結処理
-mergeBtn.onclick = async () => {
-  try {
-    mergeBtn.disabled = true;
-    status.textContent = '処理中... 少々お待ちください';
-
-    const mergedPdf = await PDFLib.PDFDocument.create();
-
-    for (const file of pdfFiles) {
-      const arrayBuffer = await file.arrayBuffer();
-      const pdf = await PDFLib.PDFDocument.load(arrayBuffer);
-      const copiedPages = await mergedPdf.copyPages(pdf, pdf.getPageIndices());
-      copiedPages.forEach((page) => mergedPdf.addPage(page));
-    }
-
-    const pdfBytes = await mergedPdf.save();
-    const blob = new Blob([pdfBytes], { type: 'application/pdf' });
-    const url = URL.createObjectURL(blob);
-    
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'merged.pdf';
-    link.click();
-
-    status.textContent = '連結完了！保存しました。';
-    setTimeout(() => { status.textContent = ''; }, 3000);
-  } catch (error) {
-    console.error(error);
-    status.textContent = 'エラーが発生しました。ファイルを確認してください。';
-  } finally {
-    mergeBtn.disabled = false;
-  }
-};
-</script>
-
 </body>
-  <footer style="border-top: 0.5px solid #e0e0e0; padding: 1.5rem 0 1rem; text-align: center;"> <p style="font-size: 15px; color: #888; margin: 0 0 4px;">「あったらいいのに」を、作ってる。</p> <p style="font-size: 12px; color: #aaa; margin: 0;">© 2026 野村晃一 All rights reserved.</p> </footer> 
 </html>
