@@ -71,3 +71,5 @@ results.sort(key=lambda r:r['repo'].lower())
 out=ROOT/'report.json'
 out.write_text(json.dumps(results,ensure_ascii=False,indent=2),encoding='utf-8')
 print('AUDIT_SUMMARY '+json.dumps({'repos':len(results),'successful':sum('error' not in r for r in results),'files':sum(r['scanned'] for r in results),'matching_repos':sum(bool(r['hits']) for r in results),'matching_files':sum(len(r['hits']) for r in results),'errors':[r['repo'] for r in results if 'error' in r]},ensure_ascii=False),flush=True)
+
+# Final verification after applying the remaining credit changes.
