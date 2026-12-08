@@ -1,0 +1,21 @@
+name: Read-only brand credit audit
+on:
+  push:
+    branches: ['audit/brand-credit-scan']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Scan current public source files
+        run: python3 .github/audit/scan.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: credit-audit-report
+          path: .github/audit/report.json
+          retention-days: 1
